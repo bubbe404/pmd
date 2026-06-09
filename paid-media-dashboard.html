@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paid Media Performance Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface2: #f0f1f6;
+    --border: #e4e6ef;
+    --text: #111827;
+    --muted: #6b7280;
+    --accent: #6366f1;
+    --accent-light: #eef2ff;
+    --green: #10b981;
+    --green-bg: #ecfdf5;
+    --yellow: #d97706;
+    --yellow-bg: #fffbeb;
+    --yellow-border: #fde68a;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 12px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.04);
+    --radius: 12px;
+    --font: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+
+  /* ── Layout ── */
+  .shell { max-width: 1400px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* ── Header ── */
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; color: var(--text); }
+  header h1 span { color: var(--muted); font-weight: 400; font-size: 13px; display: block; margin-top: 4px; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap; box-shadow: var(--shadow-sm); }
+  .btn:hover { background: var(--surface2); border-color: #c7cade; box-shadow: var(--shadow); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+  .btn.primary:hover { background: #4f52d6; border-color: #4f52d6; box-shadow: 0 4px 12px rgba(99,102,241,0.4); }
+  .period-badge { background: var(--accent-light); border: 1px solid #c7d2fe; border-radius: 20px; padding: 5px 14px; font-size: 12px; color: var(--accent); font-weight: 500; }
+
+  /* ── Alert box ── */
+  .alert-box { background: var(--red-bg); border: 1px solid var(--red-border); border-left: 4px solid var(--red); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 28px; box-shadow: var(--shadow-sm); }
+  .alert-box h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--red); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .alert-box ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .alert-box li { display: flex; gap: 10px; font-size: 13px; line-height: 1.55; color: #374151; }
+  .alert-box li::before { content: '→'; color: var(--red); flex-shrink: 0; font-weight: 700; margin-top: 1px; }
+
+  /* ── KPI row ── */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); transition: box-shadow 0.15s; }
+  .kpi:hover { box-shadow: var(--shadow); }
+  .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+  .kpi .value { font-size: 26px; font-weight: 700; letter-spacing: -0.6px; color: var(--text); }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Section ── */
+  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 10px; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 28px; box-shadow: var(--shadow-sm); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--surface2); text-align: left; padding: 11px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); white-space: nowrap; border-bottom: 1px solid var(--border); font-weight: 600; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; background: var(--surface); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafbff; }
+  tbody td { padding: 12px 16px; vertical-align: middle; white-space: nowrap; }
+  .channel-name { font-weight: 600; display: flex; align-items: center; gap: 9px; color: var(--text); }
+  .ch-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Flag classes */
+  .flag-red { color: var(--red); background: var(--red-bg); border-radius: 6px; padding: 3px 8px; font-weight: 600; border: 1px solid var(--red-border); }
+  .flag-yellow { color: var(--yellow); background: var(--yellow-bg); border-radius: 6px; padding: 3px 8px; font-weight: 600; border: 1px solid var(--yellow-border); }
+  .note-tag { font-size: 11px; color: var(--yellow); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 5px; padding: 3px 7px; white-space: normal; max-width: 180px; display: inline-block; line-height: 1.4; font-weight: 500; }
+
+  /* ── Chart bars ── */
+  .bar-section { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  @media(max-width: 700px) { .bar-section { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-sm); }
+  .chart-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 18px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 13px; }
+  .bar-label { width: 140px; flex-shrink: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .bar-track { flex: 1; background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  .bar-val { width: 70px; text-align: right; color: var(--muted); font-size: 12px; flex-shrink: 0; font-weight: 500; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+  .tab { padding: 10px 18px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-radius: 8px 8px 0 0; border: 1px solid transparent; border-bottom: none; transition: color 0.15s, background 0.15s; }
+  .tab:hover { color: var(--text); background: var(--surface2); }
+  .tab.active { color: var(--accent); background: var(--surface); border-color: var(--border); margin-bottom: -1px; font-weight: 600; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Manual entry form ── */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 600; }
+  .field input, .field select, .field textarea { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 9px 12px; font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s; box-shadow: var(--shadow-sm); }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Connect panel ── */
+  .connect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .connect-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 13px; box-shadow: var(--shadow-sm); transition: box-shadow 0.15s; }
+  .connect-card:hover { box-shadow: var(--shadow); }
+  .connect-card .cc-header { display: flex; align-items: center; gap: 12px; }
+  .cc-logo { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); }
+  .cc-name { font-weight: 600; font-size: 14px; }
+  .cc-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .cc-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status-dot.connected { background: var(--green); box-shadow: 0 0 0 2px var(--green-bg); }
+  .status-dot.disconnected { background: #d1d5db; }
+  .connect-btn { padding: 8px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--text); transition: all 0.15s; }
+  .connect-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .connect-btn.connected-btn { border-color: #a7f3d0; color: var(--green); background: var(--green-bg); cursor: default; }
+
+  /* ── Schedule panel ── */
+  .schedule-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 520px; box-shadow: var(--shadow-sm); }
+  .schedule-form h3 { font-size: 15px; font-weight: 700; margin-bottom: 18px; color: var(--text); }
+  .schedule-form .form-grid { grid-template-columns: 1fr 1fr; }
+  .recipients-field { grid-column: 1 / -1; }
+
+  /* ── Row edit modal ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; width: 560px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* ── Toast ── */
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; z-index: 200; opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── Demo banner ── */
+  .demo-banner { display:flex; gap:14px; align-items:flex-start; background:#fffbeb; border:1px solid #fde68a; border-left:4px solid #d97706; border-radius:var(--radius); padding:14px 18px; margin-bottom:20px; font-size:13px; line-height:1.55; color:#92400e; }
+  .demo-icon { font-size:18px; flex-shrink:0; margin-top:1px; }
+
+  /* ── Credential fields on connect cards ── */
+  .cred-section { border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px; }
+  .cred-section .field label { font-size:10px; }
+  .cred-toggle { font-size:11px; color:var(--accent); cursor:pointer; font-weight:500; background:none; border:none; padding:0; text-align:left; }
+  .cred-toggle:hover { text-decoration:underline; }
+  .cred-fields { display:none; flex-direction:column; gap:8px; margin-top:4px; }
+  .cred-fields.open { display:flex; }
+  .connect-btn-row { display:flex; gap:8px; align-items:center; }
+  .connect-status-text { font-size:11px; color:var(--muted); }
+
+  /* ── Paste raw box ── */
+  .paste-box { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; margin-bottom:18px; box-shadow:var(--shadow-sm); }
+  .paste-box-header { display:flex; align-items:baseline; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+  .paste-box-title { font-size:13px; font-weight:600; color:var(--text); }
+  .paste-box-hint { font-size:12px; color:var(--muted); }
+  .paste-box textarea { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); padding:10px 12px; font-size:12px; font-family:monospace; outline:none; transition:border-color 0.15s, box-shadow 0.15s; resize:vertical; }
+  .paste-box textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(99,102,241,0.1); }
+  #parsePreview { margin-top:14px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  #parsePreview table { width:100%; border-collapse:collapse; font-size:12px; }
+  #parsePreview thead th { background:var(--surface2); padding:8px 12px; text-align:left; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:0.6px; border-bottom:1px solid var(--border); }
+  #parsePreview tbody td { padding:8px 12px; border-bottom:1px solid var(--border); }
+  #parsePreview tbody tr:last-child td { border-bottom:none; }
+  .parse-confirm { display:flex; gap:8px; margin-top:12px; }
+
+  /* ── Entry divider ── */
+  .entry-divider { display:flex; align-items:center; gap:12px; margin:20px 0 16px; color:var(--muted); font-size:12px; }
+  .entry-divider::before, .entry-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ── Campaign empty state ── */
+  .empty-state { background:var(--surface); border:1px dashed var(--border); border-radius:var(--radius); padding:40px 24px; text-align:center; margin-bottom:12px; }
+  .empty-icon { font-size:32px; margin-bottom:12px; }
+  .empty-title { font-size:15px; font-weight:600; color:var(--text); margin-bottom:6px; }
+  .empty-sub { font-size:13px; color:var(--muted); max-width:400px; margin:0 auto; line-height:1.55; }
+
+  /* ── Campaign status badges ── */
+  .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; }
+  .badge-active { background:#dcfce7; color:#15803d; }
+  .badge-paused { background:#fef9c3; color:#a16207; }
+  .badge-ended  { background:#f3f4f6; color:#6b7280; }
+
+  /* Responsive */
+  @media(max-width:600px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── Header ── -->
+  <header>
+    <h1>Paid Media Dashboard
+      <span id="reportPeriod">Last 30 days · Updated just now</span>
+    </h1>
+    <div class="header-actions">
+      <span class="period-badge" id="dateRange">–</span>
+      <button class="btn" onclick="openTab('data')">+ Add Row</button>
+      <button class="btn" onclick="openTab('connect')">Connect Accounts</button>
+      <button class="btn primary" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </header>
+
+  <!-- ── CMO Alert Box ── -->
+  <div class="alert-box" id="alertBox">
+    <h2>⚠ Action Required</h2>
+    <ul id="alertList"></ul>
+  </div>
+
+  <!-- ── KPI Summary ── -->
+  <div class="section-title">Total spend · all channels</div>
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <!-- ── Main table ── -->
+  <div class="section-title">Channel breakdown</div>
+  <div class="table-wrap">
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Channel</th>
+          <th>Spend (€)</th>
+          <th>Impressions</th>
+          <th>Clicks</th>
+          <th>CTR</th>
+          <th>CPC (€)</th>
+          <th>CPM (€)</th>
+          <th>Conversions</th>
+          <th>CPA (€)</th>
+          <th>Conv. Rate</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ── Campaign Breakdown ── -->
+  <div class="section-title">Campaign breakdown</div>
+  <div id="campaignSection">
+    <div class="empty-state" id="campaignEmpty">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">No campaign data available</div>
+      <div class="empty-sub">Connect your ad accounts to automatically pull campaign-level metrics, or add campaign rows manually below.</div>
+      <button class="btn" style="margin-top:14px" onclick="openTab('connect')">Connect Accounts →</button>
+    </div>
+    <div class="table-wrap" id="campaignTableWrap" style="display:none">
+      <table>
+        <thead>
+          <tr>
+            <th>Channel</th>
+            <th>Campaign</th>
+            <th>Spend (€)</th>
+            <th>Impressions</th>
+            <th>Clicks</th>
+            <th>CTR</th>
+            <th>CPC (€)</th>
+            <th>Conversions</th>
+            <th>CPA (€)</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="campaignBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap">
+    <button class="btn primary" onclick="openCampaignModal()">+ Add Campaign</button>
+    <span style="font-size:12px;color:var(--muted);align-self:center">Connect accounts above for automatic import</span>
+  </div>
+
+  <!-- ── Charts ── -->
+  <div class="bar-section">
+    <div class="chart-card">
+      <h3>Spend distribution</h3>
+      <div id="spendChart"></div>
+    </div>
+    <div class="chart-card">
+      <h3>CPA by channel (€)</h3>
+      <div id="cpaChart"></div>
+    </div>
+  </div>
+
+  <!-- ── Tabs: Manual entry / Connect / Schedule ── -->
+  <div class="tabs">
+    <div class="tab active" onclick="openTab('data')" id="tab-data">Manual Entry</div>
+    <div class="tab" onclick="openTab('connect')" id="tab-connect">Connect Accounts</div>
+    <div class="tab" onclick="openTab('schedule')" id="tab-schedule">Scheduled Reports</div>
+  </div>
+
+  <!-- Manual Entry Panel -->
+  <div class="tab-panel active" id="panel-data">
+
+    <!-- Paste raw data -->
+    <div class="paste-box">
+      <div class="paste-box-header">
+        <span class="paste-box-title">Paste raw export</span>
+        <span class="paste-box-hint">Accepts messy CSV, copied spreadsheet rows, or unstructured text — the parser will extract what it can.</span>
+      </div>
+      <textarea id="f-raw" rows="5" placeholder="Paste anything here, e.g.:&#10;Google Ads, 12 430 €, 1.2M, 18,400, 320, nonbrand CPA creeping up&#10;Meta, 8,900€, 2,4M imp, 11200 clicks, 140 conv, spend incl. IG&#10;LinkedIn Ads, 6 100, 410k, 3 900, 95, B2B only"></textarea>
+      <div class="form-actions" style="margin-top:10px">
+        <button class="btn primary" onclick="parseRaw()">Parse &amp; Import</button>
+        <button class="btn" onclick="document.getElementById('f-raw').value=''">Clear</button>
+      </div>
+      <div id="parsePreview" style="display:none"></div>
+    </div>
+
+    <div class="entry-divider"><span>or add a single row manually</span></div>
+
+    <div class="form-grid" id="entryForm">
+      <div class="field"><label>Channel *</label><input id="f-channel" placeholder="e.g. Google Ads" /></div>
+      <div class="field"><label>Spend (€)</label><input id="f-spend" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Impressions</label><input id="f-impressions" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Clicks</label><input id="f-clicks" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Conversions</label><input id="f-conversions" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Notes</label><input id="f-notes" placeholder="Optional note" /></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary" onclick="addRow()">Add Row</button>
+      <button class="btn" onclick="clearForm()">Clear</button>
+      <button class="btn" onclick="loadSampleData()">Load Sample Data</button>
+    </div>
+  </div>
+
+  <!-- Connect Panel -->
+  <div class="tab-panel" id="panel-connect">
+    <div class="demo-banner">
+      <span class="demo-icon">⚠️</span>
+      <div>
+        <strong>DEMO version — do not enter real credentials.</strong>
+        This interface is a prototype. Fields below are for illustration only. No data is transmitted or stored.
+      </div>
+    </div>
+    <div class="connect-grid" id="connectGrid"></div>
+  </div>
+
+  <!-- Schedule Panel -->
+  <div class="tab-panel" id="panel-schedule">
+    <div class="schedule-form">
+      <h3>Automated Report Delivery</h3>
+      <div class="form-grid">
+        <div class="field"><label>Frequency</label>
+          <select id="sched-freq">
+            <option>Weekly (Monday 07:00)</option>
+            <option>Bi-weekly</option>
+            <option>Monthly (1st)</option>
+            <option>Daily</option>
+          </select>
+        </div>
+        <div class="field"><label>Timezone</label>
+          <select id="sched-tz">
+            <option>Europe/Helsinki (EET/EEST)</option>
+            <option>Europe/London</option>
+            <option>UTC</option>
+          </select>
+        </div>
+        <div class="field recipients-field"><label>Recipients (comma-separated emails)</label>
+          <input id="sched-emails" placeholder="cmo@company.com, analyst@company.com" />
+        </div>
+        <div class="field"><label>Format</label>
+          <select id="sched-fmt">
+            <option>PDF snapshot</option>
+            <option>CSV export</option>
+            <option>Slack message</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" onclick="saveSchedule()">Save Schedule</button>
+        <button class="btn" onclick="testSend()">Send Test</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:14px;">
+        Automated delivery requires connecting at least one ad account above. Once connected, data refreshes automatically before each send.
+      </p>
+    </div>
+  </div>
+
+</div><!-- /shell -->
+
+<!-- Campaign Modal -->
+<div class="modal-overlay" id="campaignModal">
+  <div class="modal">
+    <h2>Add Campaign</h2>
+    <div class="form-grid">
+      <div class="field"><label>Channel *</label>
+        <select id="cm-channel">
+          <option value="">Select channel…</option>
+        </select>
+      </div>
+      <div class="field"><label>Campaign name *</label><input id="cm-name" placeholder="e.g. Brand — Search" /></div>
+      <div class="field"><label>Spend (€)</label><input id="cm-spend" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Impressions</label><input id="cm-impressions" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Clicks</label><input id="cm-clicks" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Conversions</label><input id="cm-conversions" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>Status</label>
+        <select id="cm-status">
+          <option>Active</option>
+          <option>Paused</option>
+          <option>Ended</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeCampaignModal()">Cancel</button>
+      <button class="btn primary" onclick="saveCampaign()">Add Campaign</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h2>Edit Row</h2>
+    <div class="form-grid">
+      <div class="field"><label>Channel</label><input id="e-channel" /></div>
+      <div class="field"><label>Spend (€)</label><input id="e-spend" type="number" /></div>
+      <div class="field"><label>Impressions</label><input id="e-impressions" type="number" /></div>
+      <div class="field"><label>Clicks</label><input id="e-clicks" type="number" /></div>
+      <div class="field"><label>Conversions</label><input id="e-conversions" type="number" /></div>
+      <div class="field"><label>Notes</label><input id="e-notes" /></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Saved!</div>
+
+<script>
+/* ── Data store ── */
+let rows = [];
+let editIndex = null;
+
+const CHANNEL_COLORS = [
+  '#4f7cff','#22c55e','#f59e0b','#a78bfa','#fb923c','#38bdf8','#f472b6'
+];
+
+/* ── Thresholds for flagging (adjust as needed) ── */
+const THRESHOLDS = {
+  ctr_warn: 0.6,      // % — CTR below this is yellow
+  ctr_crit: 0.3,      // % — CTR below this is red
+  cpa_warn: 55,       // € — CPA above this is yellow
+  cpa_crit: 80,       // € — CPA above this is red
+  cpm_warn: 6,        // € — CPM above this is yellow
+  email_or: 15,       // % — email open rate below this is red
+};
+
+/* ── Helpers ── */
+const fmt = (n, dec=0) => n == null || isNaN(n) ? '—' : n.toLocaleString('fi-FI', {minimumFractionDigits:dec,maximumFractionDigits:dec});
+const fmtE = (n, dec=2) => n == null || isNaN(n) ? '—' : '€' + n.toLocaleString('fi-FI', {minimumFractionDigits:dec,maximumFractionDigits:dec});
+const pct = (n, dec=2) => n == null || isNaN(n) ? '—' : n.toFixed(dec) + '%';
+const num = v => { if (v===''||v==null) return null; const n=parseFloat(String(v).replace(',','.')); return isNaN(n)?null:n; };
+
+function derive(r) {
+  const spend = num(r.spend), imp = num(r.impressions), clk = num(r.clicks), conv = num(r.conversions);
+  return {
+    ctr:  (imp && clk)   ? (clk/imp*100)  : null,
+    cpc:  (spend && clk) ? (spend/clk)     : null,
+    cpm:  (spend && imp) ? (spend/imp*1000): null,
+    cpa:  (spend && conv)? (spend/conv)    : null,
+    cvr:  (clk && conv)  ? (conv/clk*100)  : null,
+  };
+}
+
+/* ── Flag logic ── */
+function flags(r, d) {
+  const f = {}; // key → 'red'|'yellow'
+  const ch = (r.channel||'').toLowerCase();
+  const isEmail = ch.includes('email') || ch.includes('hubspot');
+
+  if (!isEmail) {
+    if (d.ctr !== null) {
+      if (d.ctr < THRESHOLDS.ctr_crit) f.ctr = 'red';
+      else if (d.ctr < THRESHOLDS.ctr_warn) f.ctr = 'yellow';
+    }
+    if (d.cpa !== null) {
+      if (d.cpa > THRESHOLDS.cpa_crit) f.cpa = 'red';
+      else if (d.cpa > THRESHOLDS.cpa_warn) f.cpa = 'yellow';
+    }
+    if (d.cpm !== null && d.cpm > THRESHOLDS.cpm_warn) f.cpm = 'yellow';
+  }
+  if (isEmail && r.impressions && r.clicks) {
+    const openRate = num(r.clicks)/num(r.impressions)*100;
+    if (openRate < THRESHOLDS.email_or) f.clicks = 'red'; // open rate low
+  }
+  if (r.notes && /(creeping|high|low|drop|issue|concern)/i.test(r.notes)) f.note = 'yellow';
+  return f;
+}
+
+/* ── Alerts ── */
+function buildAlerts() {
+  const items = [];
+  rows.forEach(r => {
+    const d = derive(r);
+    const f = flags(r, d);
+    const ch = r.channel;
+    if (f.ctr === 'red') items.push(`<strong>${ch}:</strong> CTR is critically low at <strong>${pct(d.ctr)}</strong> — creative refresh or audience reset needed.`);
+    else if (f.ctr === 'yellow') items.push(`<strong>${ch}:</strong> CTR is weak at ${pct(d.ctr)} — monitor ad relevance and audience overlap.`);
+    if (f.cpa === 'red') items.push(`<strong>${ch}:</strong> CPA of <strong>${fmtE(d.cpa)}</strong> exceeds €${THRESHOLDS.cpa_crit} threshold — pause or reallocate budget.`);
+    else if (f.cpa === 'yellow') items.push(`<strong>${ch}:</strong> CPA of ${fmtE(d.cpa)} is elevated — review landing pages and bid strategies.`);
+    if (f.note) items.push(`<strong>${ch}:</strong> "${r.notes}" — investigate trend.`);
+    if (f.clicks === 'red') {
+      const imp = num(r.impressions), clk = num(r.clicks);
+      if (imp && clk) items.push(`<strong>${ch}:</strong> Email open rate is <strong>${pct(clk/imp*100)}</strong> — below 15% benchmark. Review subject lines and send-time.`);
+    }
+  });
+  const list = document.getElementById('alertList');
+  const box = document.getElementById('alertBox');
+  if (items.length === 0) { box.style.display='none'; return; }
+  box.style.display='';
+  list.innerHTML = items.map(t=>`<li>${t}</li>`).join('');
+}
+
+/* ── KPIs ── */
+function buildKPIs() {
+  let totalSpend=0, totalConv=0, totalClicks=0, totalImp=0;
+  rows.forEach(r => {
+    if(num(r.spend)) totalSpend+=num(r.spend);
+    if(num(r.conversions)) totalConv+=num(r.conversions);
+    if(num(r.clicks)) totalClicks+=num(r.clicks);
+    if(num(r.impressions)) totalImp+=num(r.impressions);
+  });
+  const blendedCPA = totalConv ? totalSpend/totalConv : null;
+  const blendedCTR = (totalImp && totalClicks) ? totalClicks/totalImp*100 : null;
+  document.getElementById('kpiRow').innerHTML = [
+    {label:'Total Spend', value: fmtE(totalSpend,0).replace('€','€ '), sub:'all paid channels'},
+    {label:'Total Conversions', value: fmt(totalConv), sub:'all channels'},
+    {label:'Blended CPA', value: fmtE(blendedCPA), sub:'paid only'},
+    {label:'Total Clicks', value: fmt(totalClicks), sub:'paid channels'},
+    {label:'Total Impressions', value: totalImp>=1e6 ? (totalImp/1e6).toFixed(1)+'M' : fmt(totalImp), sub:'paid channels'},
+    {label:'Blended CTR', value: pct(blendedCTR), sub:'paid channels'},
+  ].map((k,i)=>`<div class="kpi"><div class="label">${k.label}</div><div class="value">${k.value}</div><div class="sub">${k.sub}</div></div>`).join('');
+}
+
+/* ── Table ── */
+function cell(val, flag) {
+  if (val === '—') return `<td>${val}</td>`;
+  if (flag === 'red') return `<td><span class="flag-red">${val}</span></td>`;
+  if (flag === 'yellow') return `<td><span class="flag-yellow">${val}</span></td>`;
+  return `<td>${val}</td>`;
+}
+
+function buildTable() {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = rows.map((r,i) => {
+    const d = derive(r);
+    const f = flags(r, d);
+    const color = CHANNEL_COLORS[i % CHANNEL_COLORS.length];
+    const note = r.notes ? `<span class="note-tag ${f.note?'flag-yellow':''}">${r.notes}</span>` : '—';
+    return `<tr>
+      <td><span class="channel-name"><span class="ch-dot" style="background:${color}"></span>${r.channel}</span></td>
+      ${cell(r.spend ? fmtE(num(r.spend),0) : '—', null)}
+      ${cell(r.impressions ? fmt(num(r.impressions)) : '—', null)}
+      ${cell(r.clicks ? fmt(num(r.clicks)) : '—', f.clicks)}
+      ${cell(d.ctr!==null ? pct(d.ctr) : '—', f.ctr)}
+      ${cell(d.cpc!==null ? fmtE(d.cpc) : '—', null)}
+      ${cell(d.cpm!==null ? fmtE(d.cpm) : '—', f.cpm)}
+      ${cell(r.conversions ? fmt(num(r.conversions)) : '—', null)}
+      ${cell(d.cpa!==null ? fmtE(d.cpa) : '—', f.cpa)}
+      ${cell(d.cvr!==null ? pct(d.cvr) : '—', null)}
+      <td>${note}</td>
+      <td><button class="btn" style="padding:4px 10px;font-size:12px" onclick="openEdit(${i})">Edit</button>
+          <button class="btn" style="padding:4px 10px;font-size:12px;color:var(--red)" onclick="deleteRow(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── Charts ── */
+function buildCharts() {
+  const paidRows = rows.filter(r => num(r.spend) > 0);
+  const maxSpend = Math.max(...paidRows.map(r=>num(r.spend)||0), 1);
+  const maxCPA   = Math.max(...paidRows.map(r=>{ const d=derive(r); return d.cpa||0; }), 1);
+
+  document.getElementById('spendChart').innerHTML = paidRows.map((r,i)=>{
+    const s = num(r.spend)||0;
+    const pct = (s/maxSpend*100).toFixed(1);
+    const color = CHANNEL_COLORS[rows.indexOf(r) % CHANNEL_COLORS.length];
+    return `<div class="bar-row">
+      <div class="bar-label">${r.channel}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="bar-val">${fmtE(s,0)}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('cpaChart').innerHTML = paidRows.map((r,i)=>{
+    const d = derive(r);
+    if (!d.cpa) return '';
+    const pctW = (d.cpa/maxCPA*100).toFixed(1);
+    const f = flags(r,d);
+    const color = f.cpa==='red' ? 'var(--red)' : f.cpa==='yellow' ? 'var(--yellow)' : CHANNEL_COLORS[rows.indexOf(r) % CHANNEL_COLORS.length];
+    return `<div class="bar-row">
+      <div class="bar-label">${r.channel}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pctW}%;background:${color}"></div></div>
+      <div class="bar-val">${fmtE(d.cpa)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Full render ── */
+function render() {
+  buildAlerts();
+  buildKPIs();
+  buildTable();
+  buildCharts();
+  renderCampaigns();
+  updateDateBadge();
+}
+
+function updateDateBadge() {
+  const now = new Date();
+  const opts = {day:'2-digit',month:'short',year:'numeric'};
+  const end = now.toLocaleDateString('en-GB', opts);
+  const start = new Date(now-30*86400000).toLocaleDateString('en-GB', opts);
+  document.getElementById('dateRange').textContent = `${start} – ${end}`;
+  document.getElementById('reportPeriod').textContent = `Last 30 days · Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+}
+
+/* ── Add / Edit / Delete ── */
+function addRow() {
+  const ch = document.getElementById('f-channel').value.trim();
+  if (!ch) { alert('Channel name is required.'); return; }
+  rows.push({
+    channel: ch,
+    spend: document.getElementById('f-spend').value,
+    impressions: document.getElementById('f-impressions').value,
+    clicks: document.getElementById('f-clicks').value,
+    conversions: document.getElementById('f-conversions').value,
+    notes: document.getElementById('f-notes').value.trim(),
+  });
+  clearForm();
+  render();
+  showToast('Row added');
+}
+
+function clearForm() {
+  ['f-channel','f-spend','f-impressions','f-clicks','f-conversions','f-notes'].forEach(id=>document.getElementById(id).value='');
+}
+
+function deleteRow(i) {
+  if (!confirm('Remove this row?')) return;
+  rows.splice(i,1);
+  render();
+}
+
+function openEdit(i) {
+  editIndex = i;
+  const r = rows[i];
+  document.getElementById('e-channel').value = r.channel;
+  document.getElementById('e-spend').value = r.spend||'';
+  document.getElementById('e-impressions').value = r.impressions||'';
+  document.getElementById('e-clicks').value = r.clicks||'';
+  document.getElementById('e-conversions').value = r.conversions||'';
+  document.getElementById('e-notes').value = r.notes||'';
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('editModal').classList.remove('open'); }
+
+function saveEdit() {
+  rows[editIndex] = {
+    channel: document.getElementById('e-channel').value.trim(),
+    spend: document.getElementById('e-spend').value,
+    impressions: document.getElementById('e-impressions').value,
+    clicks: document.getElementById('e-clicks').value,
+    conversions: document.getElementById('e-conversions').value,
+    notes: document.getElementById('e-notes').value.trim(),
+  };
+  closeModal();
+  render();
+  showToast('Row updated');
+}
+
+/* ── Tabs ── */
+function openTab(name) {
+  document.querySelectorAll('.tab,.tab-panel').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+/* ── Export CSV ── */
+function exportCSV() {
+  const headers = ['Channel','Spend (€)','Impressions','Clicks','CTR (%)','CPC (€)','CPM (€)','Conversions','CPA (€)','Conv Rate (%)','Notes'];
+  const csvRows = [headers.join(',')];
+  rows.forEach(r => {
+    const d = derive(r);
+    csvRows.push([
+      `"${r.channel}"`,
+      num(r.spend)||'',
+      num(r.impressions)||'',
+      num(r.clicks)||'',
+      d.ctr!==null ? d.ctr.toFixed(2) : '',
+      d.cpc!==null ? d.cpc.toFixed(2) : '',
+      d.cpm!==null ? d.cpm.toFixed(2) : '',
+      num(r.conversions)||'',
+      d.cpa!==null ? d.cpa.toFixed(2) : '',
+      d.cvr!==null ? d.cvr.toFixed(2) : '',
+      `"${r.notes||''}"`,
+    ].join(','));
+  });
+  const blob = new Blob([csvRows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `paid-media-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+/* ── Toast ── */
+function showToast(msg='Saved!') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+/* ── Schedule ── */
+function saveSchedule() { showToast('Schedule saved'); }
+function testSend() { showToast('Test email sent'); }
+
+/* ── Connect Grid ── */
+const INTEGRATIONS = [
+  { name:'Google Ads', icon:'🔵', desc:'Import spend, clicks, conversions, and quality score by campaign and ad group.',
+    fields:[{label:'Developer Token', key:'devtoken', placeholder:'ABcd1234…'},{label:'Customer ID', key:'cid', placeholder:'123-456-7890'},{label:'OAuth Client ID', key:'oauth_id', placeholder:'xxxx.apps.googleusercontent.com'},{label:'OAuth Client Secret', key:'oauth_secret', placeholder:'GOCSPX-…'}] },
+  { name:'Meta Ads', icon:'🟣', desc:'Pull Facebook + Instagram spend, reach, CPM, and conversion events.',
+    fields:[{label:'App ID', key:'app_id', placeholder:'1234567890'},{label:'App Secret', key:'app_secret', placeholder:'abc123…'},{label:'Access Token', key:'token', placeholder:'EAA…'}] },
+  { name:'LinkedIn Ads', icon:'🔷', desc:'Sync B2B campaign metrics: impressions, CTR, leads, and CPL.',
+    fields:[{label:'Client ID', key:'client_id', placeholder:'78abc…'},{label:'Client Secret', key:'client_secret', placeholder:'xxxx…'},{label:'Access Token', key:'token', placeholder:'AQV…'}] },
+  { name:'Google Analytics 4', icon:'🟠', desc:'Pull organic sessions, goal completions, and assisted conversion data.',
+    fields:[{label:'Property ID', key:'prop_id', placeholder:'12345678'},{label:'Service Account JSON key', key:'sa_key', placeholder:'Paste JSON key here…'}] },
+  { name:'HubSpot', icon:'🟡', desc:'Sync email sends, open rates, clicks, and marketing-qualified leads.',
+    fields:[{label:'Private App Token', key:'token', placeholder:'pat-eu1-…'}] },
+  { name:'Slack', icon:'💬', desc:'Post automated report summaries and alerts directly to a channel.',
+    fields:[{label:'Incoming Webhook URL', key:'webhook', placeholder:'https://hooks.slack.com/services/…'}] },
+  { name:'Microsoft Teams', icon:'🟦', desc:'Send scheduled report cards and threshold alerts to a Teams channel via webhook.',
+    fields:[{label:'Incoming Webhook URL', key:'webhook', placeholder:'https://outlook.office.com/webhook/…'}] },
+];
+
+/* credential store (in-memory only, never persisted) */
+const credStore = {};
+
+function buildConnectGrid() {
+  document.getElementById('connectGrid').innerHTML = INTEGRATIONS.map((intg, i) => {
+    const creds = credStore[i] || {};
+    const filled = intg.fields.every(f => (creds[f.key]||'').trim().length > 0);
+    return `
+    <div class="connect-card">
+      <div class="cc-header">
+        <div class="cc-logo">${intg.icon}</div>
+        <div>
+          <div class="cc-name">${intg.name}</div>
+          <div class="cc-status">
+            <span class="status-dot ${filled?'connected':'disconnected'}"></span>
+            <span>${filled ? 'Credentials entered' : 'Not configured'}</span>
+          </div>
+        </div>
+      </div>
+      <div class="cc-desc">${intg.desc}</div>
+      <div class="cred-section">
+        <button class="cred-toggle" onclick="toggleCreds(${i})">
+          ${filled ? '▾ Edit credentials' : '▾ Enter credentials'}
+        </button>
+        <div class="cred-fields" id="creds-${i}">
+          ${intg.fields.map(f=>`
+            <div class="field">
+              <label>${f.label}</label>
+              <input type="password" placeholder="${f.placeholder}"
+                value="${(creds[f.key]||'')}"
+                oninput="saveCred(${i},'${f.key}',this.value)" />
+            </div>`).join('')}
+          <div class="connect-btn-row">
+            <button class="connect-btn" onclick="attemptConnect(${i})">Save &amp; Connect</button>
+            <span class="connect-status-text" id="cstatus-${i}"></span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCreds(i) {
+  const el = document.getElementById('creds-'+i);
+  el.classList.toggle('open');
+}
+
+function saveCred(i, key, val) {
+  if (!credStore[i]) credStore[i] = {};
+  credStore[i][key] = val;
+}
+
+function attemptConnect(i) {
+  const intg = INTEGRATIONS[i];
+  const creds = credStore[i] || {};
+  const missing = intg.fields.filter(f => !(creds[f.key]||'').trim());
+  const statusEl = document.getElementById('cstatus-'+i);
+  if (missing.length) {
+    statusEl.style.color = 'var(--red)';
+    statusEl.textContent = `Missing: ${missing.map(f=>f.label).join(', ')}`;
+    return;
+  }
+  statusEl.style.color = 'var(--muted)';
+  statusEl.textContent = 'Demo mode — no real connection made.';
+  buildConnectGrid();
+  showToast(`${intg.name} credentials saved (demo)`);
+}
+
+/* ── Raw paste parser ── */
+let parsedPreview = [];
+
+function parseRaw() {
+  const raw = document.getElementById('f-raw').value.trim();
+  if (!raw) return;
+  parsedPreview = [];
+  const lines = raw.split('\n').map(l=>l.trim()).filter(l=>l && !/^channel[,\s]/i.test(l));
+  lines.forEach(line => {
+    // Split on comma, pipe, or tab
+    const parts = line.split(/[,|\t]/).map(p=>p.trim());
+    if (parts.length < 2) return;
+
+    // Channel: first token that doesn't look like a number/currency
+    const channel = parts[0].replace(/["']/g,'').trim();
+
+    // Extract numbers, stripping currency symbols, units like k/M, spaces
+    const nums = parts.slice(1).map(p => {
+      const clean = p.replace(/[€$£\s"']/g,'').replace(/,/g,'.');
+      // Handle k / M suffixes
+      const mM = clean.match(/^([\d.]+)\s*[Mm]$/);
+      if (mM) return parseFloat(mM[1]) * 1_000_000;
+      const mK = clean.match(/^([\d.]+)\s*[Kk]$/);
+      if (mK) return parseFloat(mK[1]) * 1_000;
+      const plain = parseFloat(clean.replace(/[^\d.]/g,''));
+      return isNaN(plain) ? null : plain;
+    });
+
+    // Notes: last token if it contains letters and isn't a number
+    const lastPart = parts[parts.length-1].replace(/["']/g,'').trim();
+    const notes = /[a-zA-Z]{3,}/.test(lastPart) && isNaN(parseFloat(lastPart.replace(/[^\d.]/g,''))) ? lastPart : '';
+
+    // Assign numbers heuristically by magnitude
+    // spend < 100k, impressions > 10k (often largest), clicks middle, conversions smallest
+    const validNums = nums.filter(n=>n!==null);
+    let spend=null, impressions=null, clicks=null, conversions=null;
+
+    // If 4+ numbers: spend, impressions, clicks, conversions in order
+    if (validNums.length >= 4) {
+      [spend, impressions, clicks, conversions] = validNums;
+    } else if (validNums.length === 3) {
+      [spend, clicks, conversions] = validNums;
+    } else if (validNums.length === 2) {
+      [clicks, conversions] = validNums;
+    } else if (validNums.length === 1) {
+      conversions = validNums[0];
+    }
+
+    parsedPreview.push({ channel, spend, impressions, clicks, conversions, notes });
+  });
+
+  if (!parsedPreview.length) {
+    showToast('Nothing recognised — check format');
+    return;
+  }
+
+  const prev = document.getElementById('parsePreview');
+  prev.style.display = '';
+  prev.innerHTML = `
+    <table>
+      <thead><tr><th>Channel</th><th>Spend (€)</th><th>Impressions</th><th>Clicks</th><th>Conversions</th><th>Notes</th></tr></thead>
+      <tbody>
+        ${parsedPreview.map((r,i)=>`<tr>
+          <td>${r.channel}</td>
+          <td>${r.spend!=null?r.spend.toLocaleString('fi-FI'):'—'}</td>
+          <td>${r.impressions!=null?r.impressions.toLocaleString('fi-FI'):'—'}</td>
+          <td>${r.clicks!=null?r.clicks.toLocaleString('fi-FI'):'—'}</td>
+          <td>${r.conversions!=null?r.conversions.toLocaleString('fi-FI'):'—'}</td>
+          <td>${r.notes||'—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="parse-confirm">
+      <button class="btn primary" onclick="confirmParsed()">Import ${parsedPreview.length} row${parsedPreview.length>1?'s':''}</button>
+      <button class="btn" onclick="document.getElementById('parsePreview').style.display='none'">Discard</button>
+    </div>`;
+}
+
+function confirmParsed() {
+  parsedPreview.forEach(r => rows.push(r));
+  parsedPreview = [];
+  document.getElementById('f-raw').value = '';
+  document.getElementById('parsePreview').style.display = 'none';
+  render();
+  showToast(`Rows imported`);
+}
+
+/* ── Campaign rows ── */
+let campaigns = [];
+
+function renderCampaigns() {
+  const empty = document.getElementById('campaignEmpty');
+  const wrap  = document.getElementById('campaignTableWrap');
+  const body  = document.getElementById('campaignBody');
+  if (!campaigns.length) { empty.style.display=''; wrap.style.display='none'; return; }
+  empty.style.display = 'none';
+  wrap.style.display  = '';
+  body.innerHTML = campaigns.map((c,i) => {
+    const d = derive(c);
+    const badgeClass = c.status==='Active'?'badge-active':c.status==='Paused'?'badge-paused':'badge-ended';
+    const color = CHANNEL_COLORS[i % CHANNEL_COLORS.length];
+    return `<tr>
+      <td><span class="channel-name"><span class="ch-dot" style="background:${color}"></span>${c.channel}</span></td>
+      <td style="font-weight:500">${c.name}</td>
+      ${cell(c.spend ? fmtE(num(c.spend),0) : '—', null)}
+      ${cell(c.impressions ? fmt(num(c.impressions)) : '—', null)}
+      ${cell(c.clicks ? fmt(num(c.clicks)) : '—', null)}
+      ${cell(d.ctr!==null ? pct(d.ctr) : '—', d.ctr!==null&&d.ctr<0.3?'red':d.ctr!==null&&d.ctr<0.6?'yellow':null)}
+      ${cell(d.cpc!==null ? fmtE(d.cpc) : '—', null)}
+      ${cell(c.conversions ? fmt(num(c.conversions)) : '—', null)}
+      ${cell(d.cpa!==null ? fmtE(d.cpa) : '—', d.cpa!==null&&d.cpa>80?'red':d.cpa!==null&&d.cpa>55?'yellow':null)}
+      <td><span class="badge ${badgeClass}">${c.status}</span></td>
+      <td><button class="btn" style="padding:4px 10px;font-size:12px;color:var(--red)" onclick="deleteCampaign(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function openCampaignModal() {
+  // Populate channel dropdown from current rows
+  const sel = document.getElementById('cm-channel');
+  sel.innerHTML = '<option value="">Select channel…</option>' +
+    rows.map(r=>`<option>${r.channel}</option>`).join('');
+  document.getElementById('campaignModal').classList.add('open');
+}
+function closeCampaignModal() { document.getElementById('campaignModal').classList.remove('open'); }
+
+function saveCampaign() {
+  const ch = document.getElementById('cm-channel').value;
+  const nm = document.getElementById('cm-name').value.trim();
+  if (!ch || !nm) { alert('Channel and campaign name are required.'); return; }
+  campaigns.push({
+    channel: ch, name: nm,
+    spend: document.getElementById('cm-spend').value,
+    impressions: document.getElementById('cm-impressions').value,
+    clicks: document.getElementById('cm-clicks').value,
+    conversions: document.getElementById('cm-conversions').value,
+    status: document.getElementById('cm-status').value,
+  });
+  ['cm-name','cm-spend','cm-impressions','cm-clicks','cm-conversions'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cm-channel').value='';
+  closeCampaignModal();
+  renderCampaigns();
+  showToast('Campaign added');
+}
+
+function deleteCampaign(i) {
+  campaigns.splice(i,1);
+  renderCampaigns();
+}
+
+/* ── Sample data (from brief) ── */
+function loadSampleData() {
+  rows = [
+    { channel:'Google Ads',  spend:12430, impressions:1200000, clicks:18400, conversions:320, notes:'Nonbrand CPA creeping up' },
+    { channel:'Meta Ads',    spend:8900,  impressions:2400000, clicks:11200, conversions:140, notes:'Spend incl. Instagram' },
+    { channel:'LinkedIn Ads',spend:6100,  impressions:410000,  clicks:3900,  conversions:95,  notes:'B2B only' },
+    { channel:'Organic / SEO',spend:null, impressions:320000,  clicks:null,  conversions:210, notes:'GA4 export, last 30 days' },
+    { channel:'Email (HubSpot)',spend:0,  impressions:88000,   clicks:9100,  conversions:70,  notes:'2 sends' },
+  ];
+  render();
+  showToast('Sample data loaded');
+}
+
+/* ── Init ── */
+buildConnectGrid();
+loadSampleData();
+
+/* Close modals on overlay click */
+document.getElementById('editModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+document.getElementById('campaignModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeCampaignModal(); });
+</script>
+</body>
+</html>
